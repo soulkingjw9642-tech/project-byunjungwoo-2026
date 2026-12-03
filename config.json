@@ -1,0 +1,19 @@
+{
+  "data_seed": 20261018,
+  "pool_train": 50000,
+  "n_test": 2000,
+  "d_max": 100,
+  "n_informative": 10,
+  "coef_norm": 2.5,
+  "intercept": 0.15,
+  "N_list": [1000, 5000, 10000, 50000],
+  "d_list": [20, 100],
+  "eta_list": [0.001, 0.01, 0.1],
+  "batch_sizes": [8, 32, 128, 512],
+  "epochs": 12,
+  "repeats": 5,
+  "perm_seed_base": 1213,
+  "target_bce": 0.50,
+  "budget_ms": 50,
+  "rep_condition": {"N": 5000, "d": 20, "eta": 0.01}
+}

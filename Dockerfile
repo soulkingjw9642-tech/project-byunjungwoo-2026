@@ -9,9 +9,12 @@ FROM debian:trixie-slim
 # gdb: 포인터가 어디를 가리키는지 직접 들여다볼 때
 # python3: 같은 알고리즘의 두 번째 구현
 # git, less: Codespaces 터미널에서 저장소를 다루려면 컨테이너 안에도 있어야 한다
+# python3-numpy · pandas · matplotlib · pil: 개인프로젝트 실험·집계·그래프
+# fonts-noto-cjk: 그래프와 실행 캡처의 한글 표시
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        build-essential gdb python3 git less ca-certificates \
+       python3-numpy python3-pandas python3-matplotlib python3-pil fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /work

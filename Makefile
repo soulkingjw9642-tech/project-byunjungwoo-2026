@@ -1,55 +1,63 @@
-# 빌드와 테스트를 한 단어로 돌리기 위한 Makefile.
-# 컨테이너 안에서 실행한다 (docker compose exec lab bash).
+# 로지스틱 회귀 최적화 비교 (Batch GD · SGD · Mini-batch GD)
+# 컨테이너 안에서 저장소 루트에서 실행한다 (docker compose exec lab bash).
 #
-#   make run     예제 실행 (C, Python)
-#   make test    유닛 테스트 (C, Python)
-#   make debug   디버그 심볼을 넣어 빌드 (VS Code의 F5가 쓴다)
-#   make clean   빌드 산출물 정리
+#   make test         유닛 테스트 (기울기 · B=1/B=N 동치 · 마지막 배치 · BCE)
+#   make run          구현 검증 출력 + 저장된 결과 요약표 (수 초)
+#   make bench-quick  축소 실험 (N=1k/5k, 2회 반복, 수 초)
+#   make report       전체 실험 → 집계 → 그래프 → 보충 실험 → 캡처 (약 2분)
+#   make clean        캐시 정리
 #
-# 실행 파일은 `*.out`으로 만든다. .gitignore가 그것만 걸러낸다.
+# 결과 폴더는 OUT으로 바꿀 수 있다:  make report OUT=reproduction
 
-CC ?= gcc
-CFLAGS ?= -std=c17 -Wall -Wextra -O2
-# 디버그 빌드: 최적화를 끄고 심볼을 남긴다 (VS Code의 F5가 이 결과물을 쓴다).
-# `-I`는 아래 패턴 규칙이 대상 파일의 폴더로 붙인다. 여기서 고정하지 않는다.
-DEBUGFLAGS ?= -std=c17 -Wall -Wextra -g -O0
+PY ?= python3
+OUT ?= results
 
-.PHONY: all run run-c run-py test test-c test-py debug clean
+# 시간 측정을 공평하게 하기 위해 BLAS 스레드를 1개로 고정한다.
+export OPENBLAS_NUM_THREADS := 1
+export OMP_NUM_THREADS := 1
+export MKL_NUM_THREADS := 1
+
+.PHONY: all run test check bench bench-quick analyze figures summary extra capture report clean debug
 
 all: test
 
-run: run-c run-py
+test:
+	@$(PY) -m unittest discover -s tests -v
 
-run-c: src/main.out
-	@./src/main.out
+check:
+	@$(PY) src/check.py
 
-run-py:
-	@python3 src/main.py
+run: check
+	@echo
+	@$(PY) src/summary.py results
 
-test: test-c test-py
+bench:
+	$(PY) src/benchmark.py --out $(OUT)
 
-test-c: tests/test_sort.out
-	@./tests/test_sort.out
+bench-quick:
+	$(PY) src/benchmark.py --out quick --quick
 
-test-py:
-	@python3 -m unittest discover -s tests -v
+analyze:
+	$(PY) src/analyze.py $(OUT)
 
-debug: src/main.debug.out
+figures:
+	$(PY) src/figures.py $(OUT)
 
-# 파일 하나를 그 자리에서 빌드한다. 같은 폴더의 .c를 함께 링크하므로 헤더에
-# 선언만 있고 구현이 옆 파일에 있어도 된다. 대신 **한 폴더에 main은 하나만** 둔다.
-#   %.out        실행용 (Code Runner의 ▶ 버튼이 이 규칙을 부른다)
-#   %.debug.out  디버그용 (VS Code의 "C 디버그 (현재 파일)"이 부른다)
-# 명시 규칙(tests/test_sort.out 등)이 있으면 그쪽이 우선한다.
-%.out: %.c
-	$(CC) $(CFLAGS) -I$(@D) -o $@ $(wildcard $(@D)/*.c)
+summary:
+	@$(PY) src/summary.py $(OUT)
 
-%.debug.out: %.c
-	$(CC) $(DEBUGFLAGS) -I$(@D) -o $@ $(wildcard $(@D)/*.c)
+extra:
+	$(PY) src/extra_lr.py | tee $(OUT)/extra_lr.txt
 
-tests/test_sort.out: tests/test_sort.c src/sort.c src/sort.h
-	$(CC) $(CFLAGS) -Isrc -o $@ tests/test_sort.c src/sort.c
+capture:
+	@{ echo '$$ python check.py'; $(PY) src/check.py; echo; echo '$$ python summary.py $(OUT)'; $(PY) src/summary.py $(OUT); } > $(OUT)/console.txt
+	$(PY) src/capture.py $(OUT)
+
+report: bench analyze figures extra capture summary
+
+# C 예제를 지웠으므로 디버그 빌드 대상이 없다. VS Code에서는 F5 → "Python 디버그 (현재 파일)"을 쓴다.
+debug:
+	@echo "이 프로젝트는 Python만 사용합니다. F5 → Python 디버그 (현재 파일)을 쓰세요."
 
 clean:
-	rm -f src/*.out tests/*.out
-	rm -rf src/__pycache__ tests/__pycache__
+	rm -rf src/__pycache__ tests/__pycache__ quick
