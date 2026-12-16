@@ -1,0 +1,9 @@
+L = 0.2847, 1/L = 3.512
+eta=  0.010 epoch= 12 train=0.6803 test=0.6810 time=1.12ms target_epoch=None
+eta=  0.010 epoch=100 train=0.6063 test=0.6116 time=7.30ms target_epoch=None
+eta=  0.100 epoch= 12 train=0.5926 test=0.5988 time=0.91ms target_epoch=None
+eta=  0.100 epoch=100 train=0.4299 test=0.4499 time=6.71ms target_epoch=37
+eta=  3.512 epoch= 12 train=0.3973 test=0.4263 time=0.77ms target_epoch=1
+eta=  3.512 epoch=100 train=0.3967 test=0.4274 time=6.01ms target_epoch=1
+eta=  7.024 epoch= 12 train=0.3967 test=0.4273 time=0.76ms target_epoch=1
+eta=  7.024 epoch=100 train=0.3967 test=0.4274 time=7.18ms target_epoch=1
